@@ -1,0 +1,51 @@
+Live gnhf CLI runs (node dist/cli.mjs "tidy the readme" --agent rovodev --max-iterations 1) against a disposable mock
+Rovo server binary. The mock records its argv and, like the real Rovo CLI, REJECTS anything but `rovo serve ...`
+(`rovo rovodev ...` -> "No such command 'rovodev'", exit 2); acli-mode binaries require `rovodev serve ...`.
+Each case: fresh git repo, isolated HOME with ~/.gnhf/config.yml (agentPathOverride.rovodev + agentArgsOverride.rovodev: [--profile, work]).
+
+=== CASE: default binary (acli on PATH)  (agentPathOverride.rovodev=<unset, default acli>) ===
+gnhf exit=0
+--- spawn argv seen by mock:
+  acli rovodev serve --profile work --disable-session-token 51149
+--- http calls: 6, sigterm: 1
+--- commits on branch: gnhf 1: edited README via acli serve  |  README: edited by acli
+  stdout:   rovodev ran for 1s before: max iterations reached (1)
+  stdout:   iterations      1 total       1 good       0 failed
+
+=== CASE: bare rovo on PATH  (agentPathOverride.rovodev=rovo) ===
+gnhf exit=0
+--- spawn argv seen by mock:
+  rovo serve --profile work --disable-session-token 51155
+--- http calls: 6, sigterm: 1
+--- commits on branch: gnhf 1: edited README via rovo serve  |  README: edited by rovo
+  stdout:   iterations      1 total       1 good       0 failed
+
+=== CASE: absolute path .../bin/rovo ===
+gnhf exit=0
+  rovo serve --profile work --disable-session-token 51163
+--- commits on branch: gnhf 1: edited README via rovo serve
+
+=== CASE: absolute path rovo.exe ===
+gnhf exit=0
+  rovo.exe serve --profile work --disable-session-token 51173
+--- commits on branch: gnhf 1: edited README via rovo serve
+
+=== CASE: uppercase ROVO.CMD ===
+gnhf exit=0
+  ROVO.CMD serve --profile work --disable-session-token 51185
+--- commits on branch: gnhf 1: edited README via rovo serve
+
+=== CASE: adversarial: rovo-legacy (acli-compatible) ===
+gnhf exit=0
+  rovo-legacy rovodev serve --profile work --disable-session-token 51190
+--- commits on branch: gnhf 1: edited README via acli serve
+
+=== CASE: adversarial: myrovo (acli-compatible) ===
+gnhf exit=0
+  myrovo rovodev serve --profile work --disable-session-token 51203
+--- commits on branch: gnhf 1: edited README via acli serve
+
+=== NEGATIVE CONTROL: mock rovo rejects legacy subcommand ===
+$ rovo rovodev serve --disable-session-token 59999
+Error: No such command 'rovodev'.
+exit=2
